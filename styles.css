@@ -71,7 +71,7 @@ body {
   margin: 0;
   background: var(--ground);
   color: var(--text);
-  font-family: Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Segoe UI", Roboto, "Helvetica Neue", Arial, "Liberation Sans", "DejaVu Sans", "Noto Sans KR", "Noto Sans CJK KR", sans-serif;
+  font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, Roboto, "Helvetica Neue", "Segoe UI", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
   font-size: 15px;
   line-height: 1.55;
   font-variant-numeric: tabular-nums;
@@ -487,3 +487,11 @@ button.item:active { transform: scale(.99); }
 .mp-col .card + .card { margin-top: 0; }
 
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* ── Pretendard typography · tabular numerals (numeric tables · KPI · calculators · payout figures) ── */
+table, th, td, .num, .mono, .val, .amt, .total, .big, .qty,
+[class*="kpi"], [class*="calc"], [class*="stat"], [class*="price"], [class*="amount"], [class*="payout"],
+input[type="number"], select { font-variant-numeric: tabular-nums; }
+
+/* 최상위(추천인 없음) 회원 숲(forest) — 루트 사이 간격 */
+.tree-inner > ul + ul { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--line-2); }

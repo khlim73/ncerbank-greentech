@@ -185,6 +185,17 @@ function uplineOf(memberNo, map) {
   }
   return out; // 최대 3단 (하드 스톱)
 }
+/* B-2: 회원의 상위 계보 길이(대 수). 4대 이상이 되는 가입은 등록하지 않는다(§3.2.2). */
+function ancestorCount(memberNo, map) {
+  let n = 0, cur = map[memberNo] ? map[memberNo].referrer : null;
+  const seen = {};
+  while (cur && map[cur] && !seen[cur]) { seen[cur] = true; n++; cur = map[cur].referrer; }
+  return n;
+}
+function canRegisterUnder(refNo, map) {
+  if (!refNo || !map[refNo]) return false;
+  return ancestorCount(refNo, map) < 3;
+}
 function childrenOf(no, map) {
   return Object.values(map).filter(function (m) { return m.referrer === no; })
     .sort(function (a, b) { return a.memberNo.localeCompare(b.memberNo); });
@@ -224,7 +235,8 @@ function calcCommissions(order, map) {
       const remain = Math.max(0, Math.round((cap - used) * 100) / 100);
       const amt = Math.min(raw, remain);
       used = Math.round((used + amt) * 100) / 100;
-      const status = order.status === '환불완료' ? '역정산 공제' : (order.closed ? '확정' : '대기');
+      // B-8: 환불요청(미승인) 상태는 아직 역정산 전이므로 '지급 보류'로 표기한다(승인 후 역정산 공제).
+      const status = order.status === '환불완료' ? '역정산 공제' : (order.status === '환불요청' ? '지급 보류' : (order.closed ? '확정' : '대기'));
       out.push({
         id: order.orderNo + '-L' + level, orderNo: order.orderNo, level: level,
         recipientNo: m.memberNo, grade: m.grade, rate: rate,
@@ -235,6 +247,8 @@ function calcCommissions(order, map) {
   }
   return out;
 }
+function commStatusKey(s) { return s === '역정산 공제' ? 'st.deduct' : s === '확정' ? 'st.confirmed' : s === '지급 보류' ? 'st.hold' : 'st.pending'; }
+function commStatusPill(s) { return s === '역정산 공제' ? 'bad' : s === '확정' ? 'ok' : 'warn'; }
 function commissionsOf(memberNo, map, orders) {
   const rows = [];
   orders.forEach(function (o) {
@@ -1270,7 +1284,7 @@ function orderSheetHtml(o) {
         const rec = map[c.recipientNo];
         const signed = c.negative ? -c.amountUsd : c.amountUsd;
         return '<div class="kv"><span class="k">' + esc(t('of.rate' + c.level)) + ' · ' + esc(rec ? rec.name : c.recipientNo) + ' (' + esc(t('grade.' + c.grade)) + ' ' + c.rate + '%)</span>' +
-          '<span class="v">' + fmtUsdSigned(signed) + ' <span class="pill ' + (c.status === '역정산 공제' ? 'bad' : c.status === '확정' ? 'ok' : 'warn') + '">' + esc(t(c.status === '역정산 공제' ? 'st.deduct' : c.status === '확정' ? 'st.confirmed' : 'st.pending')) + '</span></span></div>';
+          '<span class="v">' + fmtUsdSigned(signed) + ' <span class="pill ' + commStatusPill(c.status) + '">' + esc(t(commStatusKey(c.status))) + '</span></span></div>';
       }).join('') +
       '<p class="fine mt6">' + esc(t('od.commNote')) + '</p>' +
     '</div>' : '';
@@ -1466,8 +1480,8 @@ function downloadBlob(filename, mime, content) {
 function downloadContractHtml(no) {
   const o = getOrder(no); if (!o) return;
   const ct = getContract(o);
-  const html = '<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>전자서명 구매계약서 ' + esc(o.orderNo) + '</title>' +
-    '<style>body{margin:0;background:#F3F4F6;font-family:Pretendard,\'Noto Sans KR\',sans-serif;color:#111214}' +
+  const html = '<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" /><title>전자서명 구매계약서 ' + esc(o.orderNo) + '</title>' +
+    '<style>body{margin:0;background:#F3F4F6;font-family:"Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, Roboto, "Helvetica Neue", "Segoe UI", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;color:#111214}' +
     '.paper{background:#fff;max-width:720px;margin:24px auto;padding:32px 28px;font-size:13px;line-height:1.65}' +
     '.paper h3{text-align:center;font-size:19px;letter-spacing:.06em;margin:0 0 4px}' +
     '.p-sub{text-align:center;font-size:11px;color:#5B6068;margin:0 0 14px}' +
@@ -1587,7 +1601,7 @@ function renderOffice() {
   let conf = 0, pend = 0, ded = 0;
   comms.forEach(function (c) {
     if (c.status === '확정') conf += c.amountUsd;
-    else if (c.status === '대기') pend += c.amountUsd;
+    else if (c.status === '대기' || c.status === '지급 보류') pend += c.amountUsd;   // B-8: 환불요청(지급 보류)은 지급 전 대기로 집계
     else ded += c.amountUsd;
   });
   const ref = m.referrer ? map[m.referrer] : null;
@@ -1628,9 +1642,8 @@ function renderOffice() {
       '<p class="checkline mt6">' + glyph('check-circle', 'sm') + esc(t('of.myGradeRate', { grade: t('grade.' + m.grade), rate: GRADES[m.grade].rate })) + '</p>' +
     '</div>';
 
-  /* T-트리 */
-  const rootNo = treeRoot(map);
-  const treeHtmlStr = rootNo ? '<div class="tree"><div class="tree-inner"><ul>' + treeNodeHtml(rootNo, map, 0, m.memberNo, orders) + '</ul></div></div>' : '<p class="empty">—</p>';
+  /* T-트리 — 최상위(추천인 없음) 회원을 모두 숲(forest)으로 표시 (B-4) */
+  const treeHtmlStr = treeForestHtml(map, m.memberNo, orders);
   const treeCard =
     '<div class="card">' +
       '<div class="row between wrap" style="gap:6px"><h2>' + esc(t('of.treeTitle')) + '</h2>' +
@@ -1686,9 +1699,9 @@ function renderOffice() {
     '</div>';
 
   /* 수당 내역서 */
-  const filterMap = { all: null, conf: '확정', pend: '대기', deduct: '역정산 공제' };
+  const filterMap = { all: null, conf: '확정', pend: ['대기', '지급 보류'], deduct: '역정산 공제' };
   const want = filterMap[ui.ledgerFilter] || null;
-  const rows = comms.filter(function (c) { return !want || c.status === want; });
+  const rows = comms.filter(function (c) { return !want || (Array.isArray(want) ? want.indexOf(c.status) >= 0 : c.status === want); });
   const ledgerRowHtml = rows.map(function (c) {
     const o = c.order;
     const buyer = map[o.buyer];
@@ -1697,7 +1710,7 @@ function renderOffice() {
       '<div class="l-main">' +
         '<div class="l-order mono">' + esc(o.orderNo) + '</div>' +
         '<div class="l-meta">' + esc(dateOnly(o.createdAt)) + ' · ' + esc(buyer ? buyer.name : o.buyer) + ' · ' + esc(t('of.rate' + c.level)) + ' ' + esc(t('grade.' + c.grade)) + ' ' + c.rate + '%' + (c.truncated ? ' · 상한 절사' : '') + '</div>' +
-        '<div class="it-meta" style="margin-top:4px"><span class="pill ' + (c.status === '역정산 공제' ? 'bad' : c.status === '확정' ? 'ok' : 'warn') + '">' + esc(t(c.status === '역정산 공제' ? 'st.deduct' : c.status === '확정' ? 'st.confirmed' : 'st.pending')) + '</span></div>' +
+        '<div class="it-meta" style="margin-top:4px"><span class="pill ' + commStatusPill(c.status) + '">' + esc(t(commStatusKey(c.status))) + '</span></div>' +
       '</div>' +
       '<div class="l-right"><span class="l-amt' + (c.negative ? ' neg' : '') + '">' + fmtUsdSigned(signed) + '</span><span class="l-krw">' + fmtKrw(signed) + '</span></div>' +
     '</div>';
@@ -1727,10 +1740,19 @@ function renderOffice() {
     '</div>';
 }
 
+function treeRoots(map) {
+  return Object.keys(map).filter(function (k) { return !map[k].referrer || !map[map[k].referrer]; }).sort();
+}
 function treeRoot(map) {
-  if (map['GT-M001']) return 'GT-M001';
-  const roots = Object.keys(map).filter(function (k) { return !map[k].referrer || !map[map[k].referrer]; }).sort();
+  const roots = treeRoots(map);
   return roots.length ? roots[0] : null;
+}
+function treeForestHtml(map, meNo, orders) {
+  const roots = treeRoots(map);
+  if (!roots.length) return '<p class="empty">—</p>';
+  return '<div class="tree"><div class="tree-inner">' + roots.map(function (r) {
+    return '<ul>' + treeNodeHtml(r, map, 0, meNo, orders) + '</ul>';
+  }).join('') + '</div></div>';
 }
 function treeNodeHtml(no, map, depth, meNo, orders) {
   const mem = map[no];
@@ -1749,8 +1771,9 @@ function treeNodeHtml(no, map, depth, meNo, orders) {
     const kids = childrenOf(no, map);
     if (kids.length) html += '<ul>' + kids.map(function (k) { return treeNodeHtml(k.memberNo, map, depth + 1, meNo, orders); }).join('') + '</ul>';
   } else {
-    /* 3단 아래 — 4단 이상 시도는 '범위 초과 · 하드 스톱'으로 표시하고 계산하지 않는다 */
-    html += '<ul><li><div class="node blocked"><div class="n-top"><span class="n-name">' + esc(t('of.treeBlocked')) + '</span></div><span class="n-no">' + esc(t('of.treeBlockedSub')) + '</span></div></li></ul>';
+    /* 3단 아래 — 실제 4단 자식이 있을 때만 '범위 초과 · 하드 스톱' 블록을 표시한다 (B-3) */
+    const kids = childrenOf(no, map);
+    if (kids.length) html += '<ul><li><div class="node blocked"><div class="n-top"><span class="n-name">' + esc(t('of.treeBlocked')) + '</span></div><span class="n-no">' + esc(t('of.treeBlockedSub')) + '</span></div></li></ul>';
   }
   html += '</li>';
   return html;
@@ -1782,13 +1805,13 @@ function downloadStatement() {
   const comms = commissionsOf(m.memberNo, map, orders);
   function signed(c) { return c.negative ? -c.amountUsd : c.amountUsd; }
   let conf = 0, pend = 0, ded = 0;
-  comms.forEach(function (c) { if (c.status === '확정') conf += c.amountUsd; else if (c.status === '대기') pend += c.amountUsd; else ded += c.amountUsd; });
+  comms.forEach(function (c) { if (c.status === '확정') conf += c.amountUsd; else if (c.status === '대기' || c.status === '지급 보류') pend += c.amountUsd; else ded += c.amountUsd; });
   const rows = comms.map(function (c) {
     const o = c.order; const b = map[o.buyer];
     return '<tr><td>' + esc(o.orderNo) + '</td><td>' + esc(dateOnly(o.createdAt)) + '</td><td>' + esc(b ? b.name : o.buyer) + '</td><td>' + c.level + '단</td><td>' + esc(t('grade.' + c.grade)) + '</td><td>' + c.rate + '%</td><td>' + fmtUsdSigned(signed(c)) + '</td><td>' + fmtKrw(signed(c)) + '</td><td>' + esc(c.status) + '</td></tr>';
   }).join('');
-  const html = '<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>' + esc(t('of.statementTitle')) + '</title><style>' +
-    'body{font-family:Pretendard,\'Noto Sans KR\',sans-serif;color:#111214;margin:28px;font-variant-numeric:tabular-nums}' +
+  const html = '<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" /><title>' + esc(t('of.statementTitle')) + '</title><style>' +
+    'body{font-family:"Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, Roboto, "Helvetica Neue", "Segoe UI", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;color:#111214;margin:28px;font-variant-numeric:tabular-nums}' +
     'h1{font-size:20px;margin:0 0 4px}h2{font-size:13px;font-weight:600;color:#5B6068;margin:0 0 18px}' +
     'table{border-collapse:collapse;width:100%;font-size:12.5px}th,td{padding:7px 8px;text-align:left;border-bottom:1px solid #E3E6EA}' +
     'th{color:#5B6068;font-size:11.5px}.sum td{font-weight:800}.fine{font-size:11.5px;color:#5B6068;margin-top:14px;line-height:1.6}' +
@@ -2153,7 +2176,10 @@ function suRefMsgHtml() {
   if (!su) return '';
   if (!su.refCode.trim()) return '<span class="fine">' + esc(su.type === 'sales' ? t('su.refRequired') : t('su.refOptional')) + '</span>';
   const r = verifyRef(su.refCode);
-  if (r.ok) return '<span class="checkline">' + glyph('check-circle', 'sm') + esc(t('su.refOk', { name: r.member.name, grade: t('grade.' + r.member.grade), code: r.member.memberNo })) + '</span>';
+  if (r.ok) {
+    if (!canRegisterUnder(r.member.memberNo, memberMap())) return '<span class="checkline bad">' + glyph('alert-circle', 'sm') + esc(t('su.depthBlocked')) + '</span>';
+    return '<span class="checkline">' + glyph('check-circle', 'sm') + esc(t('su.refOk', { name: r.member.name, grade: t('grade.' + r.member.grade), code: r.member.memberNo })) + '</span>';
+  }
   return '<span class="checkline bad">' + glyph('alert-circle', 'sm') + esc(t('su.refNone')) + '</span>';
 }
 function signupSheetHtml() {
@@ -2217,6 +2243,10 @@ function submitSignup() {
     if (!r.ok) { su.err = t('su.refNone'); refreshSignup(); return; }
   } else if (refCode && !r.ok) {
     su.err = t('su.refNone'); refreshSignup(); return;
+  }
+  // B-2: 추천 계보가 4대(4단) 이상이 되는 가입은 차단한다(관리자 백오피스·수당 엔진과 동일 기준).
+  if (r.ok && !canRegisterUnder(r.member.memberNo, memberMap())) {
+    su.err = t('su.depthBlocked'); refreshSignup(); return;
   }
   const map = memberMap();
   let maxNo = 5;

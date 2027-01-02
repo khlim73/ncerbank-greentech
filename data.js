@@ -305,7 +305,7 @@ const I18N = {
     'co.asConsumer': '소비자 데모 회원으로 주문 (이수현)', 'co.bankNote': '입금 확인 후 결제완료로 전환되며, 그때 3단 수당이 산정됩니다.',
 
     'st.bankwait': '입금대기', 'st.paid': '결제완료', 'st.refundreq': '환불요청', 'st.refunded': '환불완료', 'st.canceled': '취소',
-    'st.signed': '서명완료', 'st.confirmed': '확정', 'st.pending': '대기', 'st.deduct': '역정산 공제',
+    'st.signed': '서명완료', 'st.confirmed': '확정', 'st.pending': '대기', 'st.deduct': '역정산 공제', 'st.hold': '지급 보류',
     'st.received': '접수', 'st.answered': '답변완료', 'st.otpOn': '사용 중', 'st.notReg': '미등록',
     'st.pinSet': '설정됨', 'st.pinUnset': '미설정', 'st.phaseOff': 'OFF · 비활성',
 
@@ -405,6 +405,7 @@ const I18N = {
     'su.company': '상호', 'su.bizNo': '사업자등록번호', 'su.ceo': '대표자', 'su.account': '정산 계좌', 'su.grade': '등급',
     'su.gradeNote': '총판 가입은 본사 발급 추천인 코드가 필요합니다 (본사 문의).', 'su.submit': '가입 완료',
     'su.invalid': '필수 항목을 확인해 주세요.', 'su.done': '회원가입이 완료되었습니다: {no} {name}',
+    'su.depthBlocked': '이 추천인은 이미 3대 추천 계보가 차 있어 4단(4대) 회원은 등록할 수 없습니다. (하드 스톱)',
     'su.refSelf': '자기 자신을 추천인으로 지정할 수 없습니다.',
 
     'inq.t1': '주문/결제', 'inq.t2': '계약서', 'inq.t3': '수당/정산', 'inq.t4': '회원/보안', 'inq.t5': '기타',
@@ -484,7 +485,7 @@ const I18N = {
     'co.asConsumer': 'Order as demo customer (Lee Su-hyeon)', 'co.bankNote': 'Once the deposit is confirmed the order becomes paid and the 3-tier commission is calculated.',
 
     'st.bankwait': 'Awaiting deposit', 'st.paid': 'Paid', 'st.refundreq': 'Refund requested', 'st.refunded': 'Refunded', 'st.canceled': 'Cancelled',
-    'st.signed': 'Signed', 'st.confirmed': 'Confirmed', 'st.pending': 'Pending', 'st.deduct': 'Clawback',
+    'st.signed': 'Signed', 'st.confirmed': 'Confirmed', 'st.pending': 'Pending', 'st.deduct': 'Clawback', 'st.hold': 'Payment held',
     'st.received': 'Received', 'st.answered': 'Answered', 'st.otpOn': 'Active', 'st.notReg': 'Not set',
     'st.pinSet': 'Set', 'st.pinUnset': 'Not set', 'st.phaseOff': 'OFF · Disabled',
 
@@ -584,6 +585,7 @@ const I18N = {
     'su.company': 'Company', 'su.bizNo': 'Business no.', 'su.ceo': 'Representative', 'su.account': 'Settlement account', 'su.grade': 'Grade',
     'su.gradeNote': 'Master sign-up requires a headquarters-issued referral code (contact HQ).', 'su.submit': 'Complete sign-up',
     'su.invalid': 'Please check the required fields.', 'su.done': 'Signed up: {no} {name}',
+    'su.depthBlocked': 'This referrer already has 3 upline tiers, so a tier-4 (4th ancestor) member cannot be registered. (hard stop)',
     'su.refSelf': 'You cannot use yourself as referrer.',
 
     'inq.t1': 'Order/Payment', 'inq.t2': 'Contract', 'inq.t3': 'Commission', 'inq.t4': 'Account/Security', 'inq.t5': 'Other',
@@ -663,7 +665,7 @@ const I18N = {
     'co.asConsumer': 'Mag-order bilang demo customer (Lee Su-hyeon)', 'co.bankNote': 'Kapag kinumpirma ang deposit, magiging bayad ang order at kokwentinahin ang 3-tier commission.',
 
     'st.bankwait': 'Naghihintay ng deposit', 'st.paid': 'Bayad na', 'st.refundreq': 'Hiling ng refund', 'st.refunded': 'Na-refund', 'st.canceled': 'Kinansela',
-    'st.signed': 'Napirmahan', 'st.confirmed': 'Kumpirmado', 'st.pending': 'Pending', 'st.deduct': 'Clawback',
+    'st.signed': 'Napirmahan', 'st.confirmed': 'Kumpirmado', 'st.pending': 'Pending', 'st.deduct': 'Clawback', 'st.hold': 'Nakahold ang bayad',
     'st.received': 'Natanggap', 'st.answered': 'Nasagot', 'st.otpOn': 'Aktibo', 'st.notReg': 'Hindi pa set',
     'st.pinSet': 'Naka-set', 'st.pinUnset': 'Hindi pa set', 'st.phaseOff': 'OFF · Hindi aktibo',
 
@@ -763,6 +765,7 @@ const I18N = {
     'su.company': 'Kumpanya', 'su.bizNo': 'Business no.', 'su.ceo': 'Kinatawan', 'su.account': 'Settlement account', 'su.grade': 'Grade',
     'su.gradeNote': 'Kailangan ng Master sign-up ang referral code mula sa HQ (makipag-ugnayan sa HQ).', 'su.submit': 'Tapusin ang sign-up',
     'su.invalid': 'Suriin ang mga kailangang field.', 'su.done': 'Nakapag-sign up: {no} {name}',
+    'su.depthBlocked': 'Ang referrer na ito ay may 3 tier nang upline, kaya hindi maaaring magrehistro ng tier-4 (4th ancestor) na miyembro. (hard stop)',
     'su.refSelf': 'Hindi maaaring gamitin ang sarili bilang referrer.',
 
     'inq.t1': 'Order/Bayad', 'inq.t2': 'Contract', 'inq.t3': 'Commission', 'inq.t4': 'Account/Seguridad', 'inq.t5': 'Iba pa',
@@ -842,7 +845,7 @@ const I18N = {
     'co.asConsumer': '消費者デモ会員として注文 (イ・スヒョン)', 'co.bankNote': '入金確認後に決済完了となり、その時点で3段報酬が計算されます。',
 
     'st.bankwait': '入金待ち', 'st.paid': '決済完了', 'st.refundreq': '返金依頼', 'st.refunded': '返金完了', 'st.canceled': 'キャンセル',
-    'st.signed': '署名完了', 'st.confirmed': '確定', 'st.pending': '待機', 'st.deduct': '逆精算控除',
+    'st.signed': '署名完了', 'st.confirmed': '確定', 'st.pending': '待機', 'st.deduct': '逆精算控除', 'st.hold': '支払保留',
     'st.received': '受付', 'st.answered': '回答済', 'st.otpOn': '使用中', 'st.notReg': '未登録',
     'st.pinSet': '設定済', 'st.pinUnset': '未設定', 'st.phaseOff': 'OFF・無効',
 
@@ -942,6 +945,7 @@ const I18N = {
     'su.company': '屋号', 'su.bizNo': '事業者番号', 'su.ceo': '代表者', 'su.account': '精算口座', 'su.grade': '等級',
     'su.gradeNote': 'マスター登録は本社発行の紹介コードが必要です (本社へお問い合わせ)。', 'su.submit': '登録完了',
     'su.invalid': '必須項目を確認してください。', 'su.done': '会員登録が完了しました: {no} {name}',
+    'su.depthBlocked': 'この紹介者は既に3代の紹介系譜があるため、4段（4代目）会員は登録できません。(ハードストップ)',
     'su.refSelf': '自分自身を紹介者に指定できません。',
 
     'inq.t1': '注文/決済', 'inq.t2': '契約書', 'inq.t3': '報酬/精算', 'inq.t4': '会員/セキュリティ', 'inq.t5': 'その他',
